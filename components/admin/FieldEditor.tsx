@@ -15,7 +15,7 @@ const widthClass: Record<NonNullable<Field['width']>, string> = {
   small: 'sm:col-span-1',
 };
 
-export const inputCls = 'h-11 w-full min-w-0 rounded-none border bg-white px-3 text-[15px] text-ink';
+export const inputCls = 'h-10 w-full min-w-0 rounded-xl border border-black/15 bg-white px-3.5 text-sm text-ink placeholder:text-ink/40 focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10 transition';
 
 export function ImageField({ value, onChange, ratio, label, issueId, keepAlpha, compact, optional }: { value: string; onChange(v: string): void; ratio?: number; label: string; issueId: string; keepAlpha?: boolean; compact?: boolean; optional?: boolean }) {
   const { db } = useAdmin();
@@ -40,9 +40,9 @@ export function ImageField({ value, onChange, ratio, label, issueId, keepAlpha, 
     }
   };
 
-  const size = compact ? 'h-11 w-11' : 'h-[120px] w-[160px]';
+  const size = compact ? 'h-10 w-10 rounded-lg' : 'h-28 w-40 rounded-xl';
   return (
-    <div className="flex items-start gap-3">
+    <div className="flex items-center gap-3.5">
       <button
         type="button"
         aria-label={`${label}: ${value ? 'αλλαγή εικόνας' : 'μεταφόρτωση εικόνας'}`}
@@ -50,17 +50,44 @@ export function ImageField({ value, onChange, ratio, label, issueId, keepAlpha, 
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); handle(e.dataTransfer.files[0]); }}
-        className={`${size} relative flex flex-none flex-col items-center justify-center gap-1 overflow-hidden border text-center text-[11px] leading-tight text-ink-80 ${over ? 'border-2 border-ink bg-stage' : value ? 'border-ink-60' : 'border-gold-text'}`}
+        className={`${size} group relative flex flex-none flex-col items-center justify-center gap-1.5 overflow-hidden border border-dashed text-center text-[11px] leading-tight text-ink-60 transition ${
+          over
+            ? 'border-ink bg-neutral-100'
+            : value
+            ? 'border-black/15 bg-neutral-50'
+            : 'border-gold-text/50 bg-amber-50/30 hover:border-ink hover:bg-neutral-50'
+        }`}
       >
-        {value ? <img src={value} alt="" className="absolute inset-0 h-full w-full object-cover" /> : !compact && (<><Icon name="next" size={18} /><span>Σύρετε ή επιλέξτε<br />{ratio ? 'κοπή αυτόματα' : 'PNG'}</span></>)}
-        {busy && <span className="absolute inset-0 grid place-items-center bg-white/80 text-[11px]">Ανέβασμα…</span>}
+        {value ? (
+          <>
+            <img src={value} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <span className="absolute inset-0 grid place-items-center bg-black/50 text-[11px] font-semibold text-white opacity-0 group-hover:opacity-100 transition">
+              {compact ? <Icon name="edit" size={14} /> : 'Αλλαγή'}
+            </span>
+          </>
+        ) : (
+          !compact && (
+            <>
+              <Icon name="image" size={18} />
+              <span className="px-2">Σύρετε ή επιλέξτε<br />{ratio ? 'αυτόματη κοπή' : 'PNG'}</span>
+            </>
+          )
+        )}
+        {busy && <span className="absolute inset-0 grid place-items-center bg-white/90 text-[11px] font-semibold text-ink">Ανέβασμα…</span>}
       </button>
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => handle(e.target.files?.[0])} />
       {!compact && (
-        <div className="flex flex-col gap-1 text-[13px]">
-          {value && <button type="button" className="h-9 self-start border border-ink px-3" onClick={() => onChange('')}>Αφαίρεση</button>}
-          {!value && !optional && <span className="text-gold-text">Υποχρεωτικό για δημοσίευση</span>}
-          {err && <span role="alert">{err}</span>}
+        <div className="flex flex-col gap-1.5 text-xs">
+          <button type="button" className="h-8 self-start rounded-lg border border-black/15 bg-white px-3 font-semibold text-ink hover:bg-neutral-50 transition" onClick={() => input.current?.click()}>
+            {value ? 'Αντικατάσταση' : 'Επιλογή αρχείου'}
+          </button>
+          {value && (
+            <button type="button" className="self-start text-[11px] font-medium text-red-600 hover:underline" onClick={() => onChange('')}>
+              Αφαίρεση εικόνας
+            </button>
+          )}
+          {!value && !optional && <span className="text-[11px] text-gold-text">Προτείνεται για δημοσίευση</span>}
+          {err && <span role="alert" className="text-[11px] text-red-600">{err}</span>}
         </div>
       )}
     </div>
@@ -71,26 +98,32 @@ function Scalar({ f, value, onChange, issueId, compact }: { f: Field; value: unk
   const id = useRef(`f-${rid()}`).current;
   const str = typeof value === 'string' ? value : '';
   const setText = (v: string) => onChange(v.trim() === '' && !f.optional ? PLACEHOLDER : v);
-  const missing = typeof value === 'string' && (value.includes(PLACEHOLDER));
-  const border = missing ? 'border-gold-text' : 'border-ink';
-  const count = f.max ? <span className={`font-normal ${str.length > f.max ? 'font-semibold text-[#b3261e]' : 'text-ink-60'}`}>{str.length} / {f.max}</span> : null;
+  const missing = typeof value === 'string' && value.includes(PLACEHOLDER);
+  const borderErr = missing ? 'border-amber-400 focus:border-amber-500' : '';
+  const count = f.max ? (
+    <span className={`font-normal text-[11px] ${str.length > f.max ? 'font-semibold text-red-600' : 'text-ink-60'}`}>
+      {str.length}/{f.max}
+    </span>
+  ) : null;
+
   const labelEl = (
-    <label htmlFor={id} className={`flex justify-between gap-2 text-[13px] font-semibold ${compact ? 'sr-only' : ''}`}>
+    <label htmlFor={id} className={`flex justify-between gap-2 text-xs font-semibold text-ink/80 ${compact ? 'sr-only' : ''}`}>
       <span>{f.label}</span>{count}
     </label>
   );
+
   if (f.kind === 'image') {
     return (
       <div className="flex flex-col gap-1.5">
-        {!compact && <span className="text-[13px] font-semibold">{f.label}</span>}
+        {!compact && <span className="text-xs font-semibold text-ink/80">{f.label}</span>}
         <ImageField value={str} onChange={onChange} ratio={f.ratio} label={f.label} issueId={issueId} compact={compact} />
       </div>
     );
   }
   if (f.kind === 'boolean') {
     return (
-      <label className="flex h-11 items-center gap-2 text-[13px]">
-        <input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} className="h-5 w-5 accent-ink" />
+      <label className="flex h-10 items-center gap-2 text-xs font-medium text-ink cursor-pointer">
+        <input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4 rounded accent-ink" />
         {f.label}
       </label>
     );
@@ -99,7 +132,7 @@ function Scalar({ f, value, onChange, issueId, compact }: { f: Field; value: unk
     return (
       <div className="flex flex-col gap-1.5">
         {labelEl}
-        <select id={id} value={str} onChange={(e) => onChange(e.target.value)} className={`${inputCls} ${border}`}>
+        <select id={id} value={str} onChange={(e) => onChange(e.target.value)} className={`${inputCls} ${borderErr}`}>
           {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </div>
@@ -109,8 +142,15 @@ function Scalar({ f, value, onChange, issueId, compact }: { f: Field; value: unk
     return (
       <div className="flex flex-col gap-1.5">
         {labelEl}
-        <textarea id={id} rows={4} value={missing ? '' : str} placeholder={missing ? 'Υποχρεωτικό για δημοσίευση' : undefined} onChange={(e) => setText(e.target.value)} className={`w-full rounded-none border bg-white px-3 py-2 text-[15px] ${border}`} />
-        {f.hint && <span className="text-[12px] text-ink-80">{f.hint}</span>}
+        <textarea
+          id={id}
+          rows={4}
+          value={missing ? '' : str}
+          placeholder={missing ? 'Πληκτρολογήστε κείμενο…' : undefined}
+          onChange={(e) => setText(e.target.value)}
+          className={`w-full rounded-xl border border-black/15 bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-ink/40 focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10 transition ${borderErr}`}
+        />
+        {f.hint && <span className="text-[11px] text-ink-60">{f.hint}</span>}
       </div>
     );
   }
@@ -121,12 +161,12 @@ function Scalar({ f, value, onChange, issueId, compact }: { f: Field; value: unk
         id={id}
         inputMode={f.kind === 'number' ? 'numeric' : undefined}
         value={missing ? '' : str}
-        placeholder={missing ? 'Υποχρεωτικό' : f.hint}
+        placeholder={missing ? 'Συμπληρώστε…' : f.hint}
         aria-label={compact ? f.label : undefined}
         onChange={(e) => (f.kind === 'number' ? onChange(e.target.value.replace(/[^\d-]/g, '')) : setText(e.target.value))}
-        className={`${inputCls} ${missing || (f.kind === 'number' && str === '') ? 'border-gold-text' : 'border-ink'}`}
+        className={`${inputCls} ${missing || (f.kind === 'number' && str === '') ? 'border-amber-400' : ''}`}
       />
-      {f.hint && !compact && <span className="text-[12px] text-ink-80">{f.hint}</span>}
+      {f.hint && !compact && <span className="text-[11px] text-ink-60">{f.hint}</span>}
     </div>
   );
 }
@@ -140,17 +180,17 @@ function List({ f, value, onChange, issueId }: { f: ListField; value: Obj[]; onC
     next.splice(to, 0, x);
     onChange(next);
   };
-  const cols = f.item.map((i) => (i.width === 'small' ? '72px' : i.kind === 'boolean' ? '120px' : i.kind === 'image' ? '44px' : 'minmax(0,1fr)')).join(' ');
+  const cols = f.item.map((i) => (i.width === 'small' ? '68px' : i.kind === 'boolean' ? '110px' : i.kind === 'image' ? '44px' : 'minmax(0,1fr)')).join(' ');
   return (
-    <fieldset className="m-0 border-0 p-0 sm:col-span-6">
-      <legend className="mb-2 flex w-full justify-between font-brand text-[17px] font-extrabold">
+    <fieldset className="m-0 rounded-xl border border-black/[0.08] bg-[#faf9f7] p-4 sm:col-span-6">
+      <legend className="px-1 flex w-full items-center justify-between font-brand text-sm font-bold text-ink">
         <span>{f.label}</span>
-        {f.max && <span className="font-sans text-[12px] font-normal text-ink-60">{value.length} / {f.max}</span>}
+        {f.max && <span className="font-sans text-[11px] font-medium text-ink-60">{value.length} / {f.max}</span>}
       </legend>
-      <div className="hidden gap-2 pb-1 pl-[72px] pr-[44px] text-[11px] text-ink-80 sm:grid" style={{ gridTemplateColumns: cols }} aria-hidden="true">
+      <div className="hidden gap-2 pb-1.5 pl-14 pr-10 text-[11px] font-semibold text-ink-60 sm:grid" style={{ gridTemplateColumns: cols }} aria-hidden="true">
         {f.item.map((i) => <span key={i.key}>{i.label}</span>)}
       </div>
-      <ol className="m-0 list-none p-0">
+      <ol className="m-0 list-none divide-y divide-black/[0.06] p-0">
         {value.map((row, idx) => (
           <li
             key={idx}
@@ -158,24 +198,29 @@ function List({ f, value, onChange, issueId }: { f: ListField; value: Obj[]; onC
             onDragStart={() => setDrag(idx)}
             onDragOver={(e) => e.preventDefault()}
             onDrop={() => { if (drag !== null) move(drag, idx); setDrag(null); }}
-            className={`flex items-center gap-2 border-b border-[#ecebeb] py-1.5 ${drag === idx ? 'opacity-50' : ''}`}
+            className={`flex items-center gap-2 py-2 ${drag === idx ? 'opacity-40' : ''}`}
           >
             <span className="flex flex-none flex-col">
-              <button type="button" aria-label={`Μετακίνηση πάνω, γραμμή ${idx + 1}`} onClick={() => move(idx, idx - 1)} className="h-[22px] w-8 text-[12px] text-ink-80">▲</button>
-              <button type="button" aria-label={`Μετακίνηση κάτω, γραμμή ${idx + 1}`} onClick={() => move(idx, idx + 1)} className="h-[22px] w-8 text-[12px] text-ink-80">▼</button>
+              <button type="button" aria-label={`Μετακίνηση πάνω, γραμμή ${idx + 1}`} onClick={() => move(idx, idx - 1)} className="h-4 w-6 text-[10px] text-ink-60 hover:text-ink">▲</button>
+              <button type="button" aria-label={`Μετακίνηση κάτω, γραμμή ${idx + 1}`} onClick={() => move(idx, idx + 1)} className="h-4 w-6 text-[10px] text-ink-60 hover:text-ink">▼</button>
             </span>
-            <span className="w-6 flex-none cursor-grab text-[12px] text-ink-60" title="Σύρετε για αλλαγή σειράς">{idx + 1}</span>
+            <span className="w-5 flex-none cursor-grab text-center text-[11px] font-semibold text-ink-60" title="Σύρετε για αλλαγή σειράς">{idx + 1}</span>
             <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 sm:[grid-template-columns:var(--cols)]" style={{ ['--cols' as string]: cols }}>
               {f.item.map((it) => (
                 <Scalar key={it.key} f={it} compact issueId={issueId} value={row[it.key]} onChange={(v) => { const next = value.slice(); next[idx] = { ...row, [it.key]: v }; onChange(next); }} />
               ))}
             </div>
-            <button type="button" aria-label={`Διαγραφή γραμμής ${idx + 1}`} onClick={() => onChange(value.filter((_, i) => i !== idx))} className="grid h-11 w-11 flex-none place-items-center text-ink-80"><Icon name="close" size={18} /></button>
+            <button type="button" aria-label={`Διαγραφή γραμμής ${idx + 1}`} onClick={() => onChange(value.filter((_, i) => i !== idx))} className="grid h-8 w-8 flex-none place-items-center rounded-lg text-ink-60 hover:bg-red-50 hover:text-red-600 transition">
+              <Icon name="trash" size={14} />
+            </button>
           </li>
         ))}
       </ol>
       {(!f.max || value.length < f.max) && (
-        <button type="button" onClick={() => onChange([...value, { ...f.blank }])} className="mt-3 h-10 border border-ink px-4 text-[14px]">{f.addLabel}</button>
+        <button type="button" onClick={() => onChange([...value, { ...f.blank }])} className="mt-3 flex h-9 items-center gap-1.5 rounded-lg border border-black/15 bg-white px-3.5 text-xs font-semibold text-ink hover:bg-neutral-50 transition">
+          <Icon name="plus" size={14} />
+          <span>{f.addLabel}</span>
+        </button>
       )}
     </fieldset>
   );
@@ -183,7 +228,7 @@ function List({ f, value, onChange, issueId }: { f: ListField; value: Obj[]; onC
 
 export function FieldEditor({ fields, value, onChange, issueId }: { fields: AnyField[]; value: Obj; onChange(v: Obj): void; issueId: string }) {
   return (
-    <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-6">
+    <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-6">
       {fields.map((f) =>
         f.kind === 'list' ? (
           <List key={f.key} f={f} issueId={issueId} value={(value[f.key] as Obj[]) ?? []} onChange={(v) => onChange({ ...value, [f.key]: v })} />

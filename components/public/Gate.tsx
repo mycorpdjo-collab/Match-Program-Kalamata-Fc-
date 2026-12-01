@@ -20,7 +20,6 @@ export default function Gate({ issue, onUnlocked }: { issue: Issue; onUnlocked()
   const [error, setError] = useState('');
   const warmed = useRef(false);
 
-  // start loading the 3D engine while the visitor types
   const warm = () => {
     if (warmed.current) return;
     warmed.current = true;
@@ -51,37 +50,42 @@ export default function Gate({ issue, onUnlocked }: { issue: Issue; onUnlocked()
   };
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-stage text-ink fade-in">
-      <header className="grid grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 text-[13px] sm:grid-cols-[1fr_auto_1fr] sm:px-8 sm:py-4 sm:text-sm">
-        <span className="font-semibold">{fixtureTitle(issue)}</span>
-        <span className="hidden text-ink-80 sm:inline">Διαθέσιμο έως {shortDateTime(issue.expires_at)}</span>
-        <span className="justify-self-end text-ink-80">{issue.matchday}η αγωνιστική</span>
+    <div className="flex min-h-[100dvh] flex-col bg-[radial-gradient(circle_at_50%_40%,#f4f3f0_0%,#dfddd9_100%)] text-ink fade-in">
+      <header className="flex items-center justify-between px-4 py-3.5 text-xs sm:px-8 sm:py-4 sm:text-sm">
+        <div className="flex items-center gap-2.5">
+          <img src="/brand/symbol-ink.png" alt="FC Kalamata" className="h-6 w-auto" />
+          <span className="font-brand font-bold text-ink">{fixtureTitle(issue)}</span>
+        </div>
+        <span className="text-ink-60">{issue.matchday}η αγωνιστική · <span className="hidden sm:inline">Διαθέσιμο έως {shortDateTime(issue.expires_at)}</span></span>
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-4 pb-10 sm:px-6">
-        <div className="relative flex w-full max-w-[1004px] flex-col sm:flex-row">
-          <div aria-hidden="true" className="absolute -bottom-4 left-[4%] right-[4%] hidden h-6 rounded-[50%] bg-ink opacity-[0.16] blur-[14px] sm:block" />
-
-          {/* closed book: the same cover the 3D book opens */}
-          <section aria-label="Εξώφυλλο" className="relative flex justify-center sm:block">
-            <div className="relative w-[min(100%,200px)] sm:w-[min(46vw,495px)]">
+      <main className="flex flex-1 items-center justify-center px-4 py-6 sm:px-6">
+        <div className="relative flex w-full max-w-[940px] flex-col overflow-hidden rounded-3xl border border-black/[0.08] bg-white shadow-[0_24px_60px_rgba(35,31,32,0.12)] sm:flex-row">
+          {/* Left: Physical Book Cover */}
+          <section aria-label="Εξώφυλλο" className="relative flex items-center justify-center bg-[#181617] p-6 sm:w-[46%] sm:p-10">
+            <div className="relative w-[min(62vw,220px)] overflow-hidden rounded-md shadow-[0_20px_50px_rgba(0,0,0,0.6)] ring-1 ring-white/10 sm:w-full">
               <ScaledPage><CoverFront issue={issue} /></ScaledPage>
-              <span className="absolute bottom-[4%] left-[6%] z-10 grid h-9 w-9 place-items-center border border-gold bg-ink text-gold" title="Κλειδωμένο" aria-label="Κλειδωμένο">
-                <Icon name="lock" size={18} />
+              <span className="absolute bottom-3 left-3 z-10 grid h-8 w-8 place-items-center rounded-full border border-gold/60 bg-ink/90 text-gold shadow" title="Κλειδωμένο" aria-label="Κλειδωμένο">
+                <Icon name="lock" size={14} />
               </span>
             </div>
           </section>
 
-          <div aria-hidden="true" className="hidden w-3 sm:block" style={{ background: 'repeating-linear-gradient(90deg, #231f20 0 3px, #fff 3px 6px)' }} />
-
-          <section aria-labelledby="gate-h" className="mt-4 flex flex-1 flex-col bg-white px-6 py-8 sm:mt-0 sm:px-14 sm:py-16">
-            <p className="mb-3 text-sm font-semibold text-gold-text">Δωρεάν πρόσβαση</p>
-            <h1 id="gate-h" className="m-0 mb-4 font-brand text-[28px] font-extrabold leading-[1.05] tracking-[-0.025em] sm:text-[40px]">Ξεκλειδώστε το Match Programme</h1>
-            <p className="mb-8 max-w-[34ch] text-[15px] leading-normal text-ink-80 sm:text-base">Η αποστολή, τα στατιστικά, η βαθμολογία και η ιστορία της αναμέτρησης.</p>
+          {/* Right: Clean Unlock Form */}
+          <section aria-labelledby="gate-h" className="flex flex-1 flex-col justify-center px-6 py-8 sm:px-12 sm:py-12">
+            <span className="mb-2.5 inline-block self-start rounded-full bg-gold/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-gold-text">
+              Δωρεάν πρόσβαση
+            </span>
+            <h1 id="gate-h" className="m-0 mb-3 font-brand text-[26px] font-extrabold leading-[1.1] tracking-tight text-ink sm:text-[34px]">
+              Ξεκλειδώστε το Match Programme
+            </h1>
+            <p className="mb-7 max-w-[36ch] text-sm leading-relaxed text-ink-60 sm:text-[15px]">
+              Η αποστολή, τα στατιστικά, η βαθμολογία και η ιστορία της αναμέτρησης.
+            </p>
 
             <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
-                <label htmlFor="gate-email" className="text-sm font-semibold">Email</label>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="gate-email" className="text-xs font-bold text-ink/80">Email</label>
                 <input
                   id="gate-email"
                   type="email"
@@ -93,35 +97,34 @@ export default function Gate({ issue, onUnlocked }: { issue: Issue; onUnlocked()
                   onChange={(e) => { setEmail(e.target.value); if (error) setError(''); }}
                   aria-invalid={!!error}
                   aria-describedby={error ? 'gate-err' : undefined}
-                  className={`h-[52px] rounded-none border bg-white px-4 text-[17px] text-ink outline-none focus:outline-2 focus:outline-offset-0 focus:outline-ink ${error ? 'border-[#d6332a]' : 'border-ink'}`}
+                  className={`h-12 rounded-xl border bg-white px-4 text-[15px] text-ink outline-none transition focus:ring-2 focus:ring-ink/10 ${error ? 'border-[#d6332a] focus:border-[#d6332a]' : 'border-black/15 focus:border-ink'}`}
                 />
                 {error && (
-                  <p id="gate-err" role="alert" className="m-0 flex items-center gap-2 text-sm">
-                    <span className="text-[#d6332a]"><Icon name="alert" size={16} /></span>{error}
+                  <p id="gate-err" role="alert" className="m-0 flex items-center gap-1.5 text-xs font-medium text-[#d6332a]">
+                    <Icon name="alert" size={14} />
+                    <span>{error}</span>
                   </p>
                 )}
               </div>
-              <label className="flex cursor-pointer items-start gap-3 py-1 text-sm leading-snug text-ink-80">
-                <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-5 w-5 flex-none accent-ink" />
+
+              <label className="flex cursor-pointer items-start gap-2.5 py-0.5 text-xs leading-snug text-ink-80">
+                <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 flex-none rounded accent-ink" />
                 <span>Θέλω να λαμβάνω νέα και προσφορές της Καλαμάτας Π.Α.Ε.</span>
               </label>
-              <button type="submit" disabled={status === 'loading'} aria-busy={status === 'loading'} className="flex h-[54px] items-center justify-center gap-3 bg-ink text-base font-semibold text-white disabled:opacity-90">
-                {status === 'loading' && (
-                  <span aria-hidden="true" className="relative h-[2px] w-14 overflow-hidden bg-white/30">
-                    <span className="absolute inset-y-0 left-0 w-2/5 animate-[slide_1s_ease-in-out_infinite] bg-white" />
-                  </span>
-                )}
-                {status === 'loading' ? 'Άνοιγμα…' : 'Άνοιγμα προγράμματος'}
+
+              <button type="submit" disabled={status === 'loading'} aria-busy={status === 'loading'} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-ink text-sm font-semibold text-white shadow-md hover:bg-black active:scale-[0.99] transition disabled:opacity-80">
+                <span>{status === 'loading' ? 'Άνοιγμα…' : 'Άνοιγμα προγράμματος'}</span>
+                {status !== 'loading' && <Icon name="next" size={16} />}
               </button>
             </form>
-            <p className="mt-8 text-[13px] leading-normal text-ink-60 sm:mt-auto sm:pt-8">
-              Με τη συνέχεια αποδέχεστε την <Link href="/privacy" className="text-ink-80 underline">Πολιτική Απορρήτου</Link>.
+
+            <p className="mt-7 text-xs text-ink-60">
+              Με τη συνέχεια αποδέχεστε την <Link href="/privacy" className="text-ink-80 underline underline-offset-2">Πολιτική Απορρήτου</Link>.
             </p>
             <p className="sr-only">{issueLabel(issue)}</p>
           </section>
         </div>
       </main>
-      <style>{`@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}`}</style>
     </div>
   );
 }

@@ -20,10 +20,11 @@ export async function cropToRatio(file: Blob, ratio?: number, keepAlpha = false)
   return new Promise((res) => c.toBlob((b) => res(b!), keepAlpha ? 'image/png' : 'image/jpeg', 0.9));
 }
 
-export async function uploadBlob(db: SupabaseClient, path: string, blob: Blob): Promise<string> {
-  const { error } = await db.storage.from(STORAGE_BUCKET).upload(path, blob, { upsert: true, contentType: blob.type, cacheControl: '31536000' });
-  if (error) throw error;
-  return db.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+export async function uploadBlob(db: any, path: string, blob: Blob): Promise<string> {
+  const res = await db.storage.from(STORAGE_BUCKET).upload(path, blob, { upsert: true, contentType: blob.type, cacheControl: '31536000' });
+  if (res.error) throw res.error;
+  if (res.publicUrl) return res.publicUrl;
+  return db.storage.from(STORAGE_BUCKET).getPublicUrl(path).data?.publicUrl ?? '';
 }
 
 export function rid() {

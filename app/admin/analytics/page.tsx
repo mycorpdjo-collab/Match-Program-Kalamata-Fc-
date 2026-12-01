@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { useAdmin } from '@/components/admin/AdminShell';
+import { inputCls } from '@/components/admin/FieldEditor';
 import { fixtureTitle } from '@/lib/format';
 import type { Issue } from '@/lib/types';
 
@@ -14,7 +15,7 @@ export default function Analytics() {
   const [signups, setSignups] = useState(0);
 
   useEffect(() => {
-    db.from('issues').select('id,number,opponent,is_home').order('number', { ascending: false }).then(({ data }) => {
+    (db.from('issues').select('id,number,opponent,is_home').order('number', { ascending: false }) as Promise<any>).then(({ data }) => {
       const list = (data ?? []) as Issue[];
       setIssues(list);
       if (list[0]) setIssueId(list[0].id);
@@ -27,11 +28,11 @@ export default function Analytics() {
     (async () => {
       const all: View[] = [];
       for (let from = 0; ; from += 1000) {
-        const { data } = await db.from('page_views').select('page_index,session_id').eq('issue_id', issueId).range(from, from + 999);
+        const { data } = (await db.from('page_views').select('page_index,session_id').eq('issue_id', issueId).range(from, from + 999)) as any;
         all.push(...((data ?? []) as View[]));
         if (!data || data.length < 1000 || all.length > 200000) break;
       }
-      const { count } = await db.from('subscribers').select('id', { count: 'exact', head: true }).eq('issue_id', issueId);
+      const { count } = (await db.from('subscribers').select('id', { count: 'exact', head: true }).eq('issue_id', issueId)) as any;
       setSignups(count ?? 0);
       setViews(all);
     })();
@@ -57,42 +58,56 @@ export default function Analytics() {
   }, [views]);
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
-      <h1 className="mb-6 font-brand text-[32px] font-extrabold tracking-[-0.02em]">Στατιστικά επισκέψεων</h1>
-      <label className="mb-8 flex max-w-sm flex-col gap-1.5 text-[13px] font-semibold">Τεύχος
-        <select value={issueId} onChange={(e) => setIssueId(e.target.value)} className="h-11 rounded-none border border-ink bg-white px-3 font-normal">
-          {issues.map((i) => <option key={i.id} value={i.id}>{String(i.number).padStart(2, '0')} · {i.opponent ? fixtureTitle(i) : 'χωρίς αντίπαλο'}</option>)}
-        </select>
-      </label>
-      {!stats && <p>Φόρτωση…</p>}
+    <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-black/[0.08] pb-6">
+        <div>
+          <h1 className="font-brand text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">Στατιστικά Επισκέψεων</h1>
+          <p className="mt-1 text-sm text-ink-60">Ανάλυση επισκεψιμότητας, εγγραφών και δημοφιλών σελίδων.</p>
+        </div>
+
+        <label className="flex flex-col gap-1.5 text-xs font-semibold text-ink/80 min-w-[240px]">Τεύχος
+          <select value={issueId} onChange={(e) => setIssueId(e.target.value)} className={inputCls}>
+            {issues.map((i) => <option key={i.id} value={i.id}>{String(i.number).padStart(2, '0')} · {i.opponent ? fixtureTitle(i) : 'χωρίς αντίπαλο'}</option>)}
+          </select>
+        </label>
+      </div>
+
+      {!stats && <p className="py-12 text-center text-sm text-ink-60">Φόρτωση…</p>}
       {stats && (
-        <>
-          <dl className="mb-10 grid grid-cols-2 border-t-2 border-ink sm:grid-cols-4">
+        <div className="mt-7 space-y-6">
+          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             {[
               ['Επισκέψεις', stats.visits.toLocaleString('el-GR')],
               ['Εγγραφές', signups.toLocaleString('el-GR')],
               ['Μετατροπή', stats.visits ? `${Math.min(100, Math.round((signups / stats.visits) * 100))}%` : '—'],
               ['Μέσος όρος σελίδων', stats.avg.toLocaleString('el-GR', { maximumFractionDigits: 1 })],
-            ].map(([l, v], i) => (
-              <div key={l} className={`py-4 ${i ? 'sm:border-l sm:border-[#ecebeb] sm:pl-5' : ''}`}>
-                <dt className="text-[13px] text-ink-80">{l}</dt>
-                <dd className="m-0 mt-1 font-brand text-[34px] font-extrabold tracking-[-0.02em]">{v}</dd>
+            ].map(([l, v]) => (
+              <div key={l} className="rounded-2xl border border-black/[0.07] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
+                <dt className="text-xs font-medium text-ink-60">{l}</dt>
+                <dd className="m-0 mt-1.5 font-brand text-3xl font-extrabold tracking-tight text-ink">{v}</dd>
               </div>
             ))}
           </dl>
-          <h2 className="mb-3 font-brand text-xl font-extrabold">Σελίδες με τις περισσότερες προβολές</h2>
-          {!stats.top.length && <p className="text-ink-80">Δεν υπάρχουν ακόμη προβολές για αυτό το τεύχος.</p>}
-          <ol className="m-0 flex list-none flex-col gap-2 p-0">
-            {stats.top.map(([page, n]) => (
-              <li key={page} className="grid grid-cols-[80px_1fr_70px] items-center gap-3 text-[14px]">
-                <span>Σελ. {page}</span>
-                <span className="h-3 bg-stage"><span className="block h-3 bg-ink" style={{ width: `${(n / stats.max) * 100}%` }} /></span>
-                <span className="text-right tabular-nums">{n.toLocaleString('el-GR')}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-6 text-[12px] text-ink-80">Επισκέψεις = μοναδικές συνεδρίες στη σελίδα του τεύχους. Μετατροπή = εγγραφές ως ποσοστό των επισκέψεων. Μέσος όρος σελίδων = ανά αναγνώστη που άνοιξε το πρόγραμμα. Οι προβολές μετρώνται ανά σελίδα που έμεινε ανοιχτή πάνω από ένα δευτερόλεπτο.</p>
-        </>
+
+          <div className="rounded-2xl border border-black/[0.07] bg-white p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
+            <h2 className="mb-4 font-brand text-base font-extrabold text-ink">Σελίδες με τις περισσότερες προβολές</h2>
+            {!stats.top.length && <p className="text-sm text-ink-60">Δεν υπάρχουν ακόμη προβολές για αυτό το τεύχος.</p>}
+            <ol className="m-0 flex list-none flex-col gap-3 p-0">
+              {stats.top.map(([page, n]) => (
+                <li key={page} className="grid grid-cols-[72px_1fr_56px] items-center gap-3 text-xs font-medium">
+                  <span className="font-semibold text-ink">Σελ. {page}</span>
+                  <span className="h-2.5 overflow-hidden rounded-full bg-[#f0eeeb]">
+                    <span className="block h-full rounded-full bg-ink transition-all" style={{ width: `${(n / stats.max) * 100}%` }} />
+                  </span>
+                  <span className="text-right tabular-nums text-ink-80">{n.toLocaleString('el-GR')}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-5 pt-4 border-t border-black/[0.06] text-[11px] text-ink-60 leading-relaxed">
+              Οι επισκέψεις μετρούν μοναδικές συνεδρίες. Οι προβολές σελίδων καταγράφονται όταν μια σελίδα παραμένει ανοιχτή για πάνω από 1 δευτερόλεπτο.
+            </p>
+          </div>
+        </div>
       )}
     </main>
   );

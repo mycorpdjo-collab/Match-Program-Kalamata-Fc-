@@ -148,6 +148,7 @@ export interface Issue {
 export type IssuePhase = 'draft' | 'scheduled' | 'live' | 'archived';
 
 export function sectionData<K extends SectionType>(issue: Issue, type: K): SectionDataMap[K] | null {
+  if (!issue?.sections) return null;
   const s = issue.sections.find((x) => x.type === type);
   return s ? (s.data as SectionDataMap[K]) : null;
 }

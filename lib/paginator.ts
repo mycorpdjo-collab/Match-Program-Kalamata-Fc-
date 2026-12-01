@@ -35,7 +35,8 @@ export const SECTION_LAYOUT: Record<SectionType, Layout> = {
 export function paginate(issue: Issue): PageDef[] {
   const out: PageDef[] = [];
   let n = 1;
-  for (const s of issue.sections) {
+  const sections = issue?.sections || [];
+  for (const s of sections) {
     if (!s.visible) continue;
     const layout = SECTION_LAYOUT[s.type];
     if (layout.pages === 2 && n % 2 === 1) {

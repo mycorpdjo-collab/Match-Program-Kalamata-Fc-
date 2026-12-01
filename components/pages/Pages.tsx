@@ -449,11 +449,12 @@ function Filler({ issue, n, side, fluid }: { issue: Issue; n: number; side: Side
 /* ------------------------------------------------------------------ public */
 
 export function PageView({ issue, page, toc, fluid }: PageProps) {
-  const side: Side = page.number % 2 === 0 ? 'left' : 'right';
-  const n = page.number;
+  if (!page) return <div className={`kp-page kp-stripes ${fluid ? 'kp-fluid' : ''}`} aria-hidden="true" />;
+  const side: Side = (page.number ?? 0) % 2 === 0 ? 'left' : 'right';
+  const n = page.number ?? 0;
   if (page.kind === 'endpaper') return <div className={`kp-page kp-stripes ${fluid ? 'kp-fluid' : ''}`} style={fluid ? { height: 120 } : undefined} aria-hidden="true" />;
   if (page.kind === 'filler') return <Filler issue={issue} n={n} side={side} fluid={fluid} />;
-  const sec = issue.sections.find((s) => s.type === page.section);
+  const sec = issue?.sections?.find((s) => s.type === page.section);
   if (!sec) return null;
   const common = { n, side, fluid };
   switch (sec.type) {
@@ -474,35 +475,104 @@ export function PageView({ issue, page, toc, fluid }: PageProps) {
 
 /* ------------------------------------------------------------------ covers */
 
+function CoverCrestSlot({ src, alt, label, size, fg, gold }: { src?: string; alt: string; label: string; size: number; fg: string; gold: string }) {
+  if (src) {
+    return (
+      <div style={{ width: size, height: size, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent' }}>
+        <img
+          src={src}
+          alt={alt}
+          crossOrigin="anonymous"
+          style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', filter: 'drop-shadow(0 8px 18px rgba(0,0,0,0.35))' }}
+        />
+      </div>
+    );
+  }
+  const initials = label.trim().slice(0, 3).toUpperCase() || 'FC';
+  return (
+    <div
+      className="kp-gold"
+      style={{
+        width: Math.round(size * 0.84),
+        height: Math.round(size * 0.94),
+        border: `1.5px solid ${gold}`,
+        borderRadius: '10px 10px 44% 44%',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '0 8px',
+        background: 'transparent',
+      }}
+    >
+      <span style={{ fontFamily: 'Manrope, sans-serif', fontWeight: 800, fontSize: Math.round(size * 0.2), letterSpacing: '0.04em', color: gold, lineHeight: 1, background: 'transparent' }}>
+        {initials}
+      </span>
+      <span style={{ fontSize: 10, fontWeight: 600, color: fg, opacity: 0.8, marginTop: 6, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', background: 'transparent' }}>
+        {label}
+      </span>
+    </div>
+  );
+}
+
 export function CoverFront({ issue, mask }: { issue: Issue; mask?: boolean }) {
   const photo = issue.cover_tone === 'photo' && issue.cover_photo_url;
   const white = issue.cover_tone === 'white';
   const bg = white ? '#ffffff' : '#231f20';
   const fg = white ? '#231f20' : '#ffffff';
-  const sub = white ? '#4f4b4c' : 'rgba(255,255,255,.7)';
+  const sub = white ? '#4f4b4c' : 'rgba(255,255,255,.72)';
   const gold = white ? '#8a6a2f' : '#d2ab67';
+  const logoSize = photo ? 104 : 134;
+  const homeKalamata = issue.is_home !== false;
+  const kalamataSlot = <CoverCrestSlot src="/brand/crest.png" alt="Καλαμάτα" label="Καλαμάτα" size={logoSize} fg={fg} gold={gold} />;
+  const opponentSlot = <CoverCrestSlot src={issue.opponent_crest_url || undefined} alt={issue.opponent || 'Αντίπαλος'} label={issue.opponent || 'Αντίπαλος'} size={logoSize} fg={fg} gold={gold} />;
+
   return (
     <div className={`kp-page ${mask ? 'kp-mask' : ''}`} style={{ background: bg }} lang="el">
       <div style={{ position: 'absolute', inset: 0, background: bg }} />
       {photo && <img src={issue.cover_photo_url} alt="" crossOrigin="anonymous" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
       <div className="kp-gold" style={{ position: 'absolute', inset: 22, border: `1.5px solid ${gold}` }} />
       <div className="kp-gold" style={{ position: 'absolute', inset: 29, border: `1px solid ${gold}` }} />
-      <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '56px 50px 54px', textAlign: 'center', background: 'transparent' }}>
+      <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '54px 46px 54px', textAlign: 'center', background: 'transparent' }}>
         <div className="kp-gold" style={{ display: 'flex', justifyContent: 'space-between', width: '100%', fontSize: 12, letterSpacing: '.06em', color: gold, background: 'transparent' }}>
           <span>{issueLabel(issue)}</span><span>{shortDate(issue.kickoff_at)}</span>
         </div>
-        {!photo && <img src="/brand/crest.png" alt="" style={{ height: 190, marginTop: 46 }} />}
-        <div className="kp-gold" style={{ marginTop: photo ? 30 : 34, fontFamily: 'Manrope', fontWeight: 800, fontSize: 62, lineHeight: 0.88, letterSpacing: '-0.025em', color: gold, background: 'transparent', position: 'relative', zIndex: 1 }}>MATCH<br />PROGRAMME</div>
+        {!photo && (
+          <img
+            src={white ? '/brand/symbol-ink.png' : '/brand/symbol-white.png'}
+            alt="Καλαμάτα"
+            style={{ height: 48, marginTop: 34, opacity: 0.92 }}
+          />
+        )}
+        <div className="kp-gold" style={{ marginTop: photo ? 24 : 26, fontFamily: 'Manrope', fontWeight: 800, fontSize: 60, lineHeight: 0.88, letterSpacing: '-0.025em', color: gold, background: 'transparent', position: 'relative', zIndex: 1 }}>MATCH<br />PROGRAMME</div>
         {photo && issue.cover_cutout_url && (
           <img src={issue.cover_cutout_url} alt="" crossOrigin="anonymous" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', height: '82%', objectFit: 'contain', objectPosition: 'bottom', zIndex: 2 }} />
         )}
-        <div className="kp-goldbg" style={{ width: 44, height: 2, background: gold, margin: photo ? 'auto 0 22px' : '26px 0 22px', position: 'relative', zIndex: 3 }} />
-        <div className="kp-cond" style={{ fontSize: 46, lineHeight: 0.92, color: fg, background: 'transparent', position: 'relative', zIndex: 3 }}>
-          {issue.cover_lines.slice(0, 4).map((l, i) => (
-            <div key={i} className={l.gold ? 'kp-gold' : ''} style={{ color: l.gold ? gold : i === 0 ? fg : sub, background: 'transparent' }}>{l.text}</div>
-          ))}
+        <div className="kp-goldbg" style={{ width: 44, height: 2, background: gold, margin: photo ? 'auto 0 22px' : '30px 0 28px', position: 'relative', zIndex: 3 }} />
+
+        {/* Club Logos Matchup */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: photo ? 16 : 22,
+            width: '100%',
+            background: 'transparent',
+            position: 'relative',
+            zIndex: 3,
+          }}
+        >
+          {homeKalamata ? kalamataSlot : opponentSlot}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, background: 'transparent' }}>
+            <div className="kp-goldbg" style={{ width: 1, height: 28, background: gold, opacity: 0.65 }} />
+            <span className="kp-gold" style={{ fontFamily: 'Manrope', fontWeight: 800, fontSize: 12, letterSpacing: '0.16em', color: gold, background: 'transparent' }}>VS</span>
+            <div className="kp-goldbg" style={{ width: 1, height: 28, background: gold, opacity: 0.65 }} />
+          </div>
+          {homeKalamata ? opponentSlot : kalamataSlot}
         </div>
-        <div style={{ marginTop: photo ? 18 : 'auto', fontSize: 13, color: sub, background: 'transparent', position: 'relative', zIndex: 3 }}>{issue.matchday}η αγωνιστική · {issue.competition}</div>
+
+        <div style={{ marginTop: photo ? 20 : 'auto', fontSize: 13, color: sub, background: 'transparent', position: 'relative', zIndex: 3 }}>{issue.matchday}η αγωνιστική · {issue.competition}</div>
       </div>
       <div className="kp-gold" style={{ position: 'absolute', right: 44, bottom: 44, fontSize: 11, padding: '4px 8px', border: `1px solid ${gold}`, color: gold, background: 'transparent', zIndex: 3 }}>Δωρεάν</div>
     </div>

@@ -9,7 +9,7 @@ export default function EditIssue({ params }: { params: { id: string } }) {
   const [issue, setIssue] = useState<Issue | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
-    db.from('issues').select('*').eq('id', params.id).maybeSingle().then(({ data, error: err }) => {
+    (db.from('issues').select('*').eq('id', params.id).maybeSingle() as Promise<any>).then(({ data, error: err }) => {
       if (err) setError(err.message);
       else if (!data) setError('Το τεύχος δεν βρέθηκε.');
       else setIssue(data as Issue);
