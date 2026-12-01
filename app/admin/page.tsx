@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAdmin } from '@/components/admin/AdminShell';
+import { DateTimeInput } from '@/components/admin/FieldEditor';
 import { CoverFront } from '@/components/pages/Pages';
 import { Icon } from '@/components/ui/Icon';
-import { fromAthensInput, toAthensInput } from '@/lib/athens-time';
 import { fixtureTitle, phaseOf, shortDate, shortDateTime } from '@/lib/format';
 import { paginate } from '@/lib/paginator';
 import { newIssue } from '@/lib/templates';
@@ -323,10 +323,9 @@ export default function AdminDashboard() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-ink/80 mb-1.5">Ημερομηνία & Ώρα</label>
-                  <input
-                    type="datetime-local"
-                    value={toAthensInput(kickoffAt)}
-                    onChange={(e) => setKickoffAt(fromAthensInput(e.target.value))}
+                  <DateTimeInput
+                    value={kickoffAt}
+                    onChange={setKickoffAt}
                     className="h-10 w-full rounded-xl border border-black/15 px-3 text-xs text-ink focus:border-ink focus:outline-none"
                   />
                 </div>

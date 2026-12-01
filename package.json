@@ -13,6 +13,7 @@
     "@fontsource/fira-sans-extra-condensed": "5.0.13",
     "@fontsource/inter": "5.0.20",
     "@fontsource/manrope": "5.0.21",
+    "@neondatabase/serverless": "^1.2.2",
     "@supabase/ssr": "0.5.1",
     "@supabase/supabase-js": "2.45.4",
     "html-to-image": "1.11.11",

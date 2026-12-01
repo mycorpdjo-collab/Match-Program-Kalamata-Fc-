@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getIssueById } from '@/lib/data';
 import { notifyEmailProvider } from '@/lib/email';
+import { getNeonDb, hasNeon } from '@/lib/neon/db';
 import { clientIp, rateLimit } from '@/lib/rate-limit';
 import { serviceClient } from '@/lib/supabase/server';
 
@@ -31,8 +32,42 @@ export async function POST(req: NextRequest) {
 
   const now = new Date().toISOString();
   const utm = (body.utm ?? {}) as Record<string, unknown>;
+  const ua = clip(req.headers.get('user-agent'), 400);
+  const utmSource = clip(utm.source);
+  const utmMedium = clip(utm.medium);
+  const utmCampaign = clip(utm.campaign);
   const db = serviceClient();
-  if (db) {
+
+  if (hasNeon()) {
+    try {
+      const sql = await getNeonDb();
+      await sql`
+        insert into public.subscribers (
+          issue_id, email, marketing_consent, consented_at, privacy_ack_at,
+          user_agent, utm_source, utm_medium, utm_campaign, unsubscribed_at
+        ) values (
+          ${issue.id}::uuid, ${email}, ${consent}, ${consent ? now : null}::timestamptz,
+          ${now}::timestamptz, ${ua}, ${utmSource}, ${utmMedium}, ${utmCampaign}, null
+        )
+        on conflict (issue_id, email) do update set
+          marketing_consent = excluded.marketing_consent,
+          consented_at = excluded.consented_at,
+          privacy_ack_at = excluded.privacy_ack_at,
+          user_agent = excluded.user_agent,
+          utm_source = excluded.utm_source,
+          utm_medium = excluded.utm_medium,
+          utm_campaign = excluded.utm_campaign,
+          unsubscribed_at = null
+      `;
+      await notifyEmailProvider({
+        email, issueId: issue.id, issueNumber: issue.number, marketingConsent: consent, createdAt: now,
+        utm: { source: utmSource ?? undefined, medium: utmMedium ?? undefined, campaign: utmCampaign ?? undefined },
+      });
+    } catch (err) {
+      console.error('Neon subscribe failed', err);
+      return NextResponse.json({ error: 'Δεν ήταν δυνατή η αποθήκευση. Δοκιμάστε ξανά.' }, { status: 500 });
+    }
+  } else if (db) {
     const { error } = await db.from('subscribers').upsert(
       {
         issue_id: issue.id,
@@ -40,10 +75,10 @@ export async function POST(req: NextRequest) {
         marketing_consent: consent,
         consented_at: consent ? now : null,
         privacy_ack_at: now,
-        user_agent: clip(req.headers.get('user-agent'), 400),
-        utm_source: clip(utm.source),
-        utm_medium: clip(utm.medium),
-        utm_campaign: clip(utm.campaign),
+        user_agent: ua,
+        utm_source: utmSource,
+        utm_medium: utmMedium,
+        utm_campaign: utmCampaign,
         unsubscribed_at: null,
       },
       { onConflict: 'issue_id,email' },
@@ -54,11 +89,11 @@ export async function POST(req: NextRequest) {
     }
     await notifyEmailProvider({
       email, issueId: issue.id, issueNumber: issue.number, marketingConsent: consent, createdAt: now,
-      utm: { source: clip(utm.source) ?? undefined, medium: clip(utm.medium) ?? undefined, campaign: clip(utm.campaign) ?? undefined },
+      utm: { source: utmSource ?? undefined, medium: utmMedium ?? undefined, campaign: utmCampaign ?? undefined },
     });
   }
 
-  const res = NextResponse.json({ ok: true, demo: !db });
+  const res = NextResponse.json({ ok: true, demo: !hasNeon() && !db });
   res.cookies.set(`kfc_issue_${issue.id}`, '1', {
     maxAge: 60 * 60 * 24 * 365,
     httpOnly: true,

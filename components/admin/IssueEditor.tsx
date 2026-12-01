@@ -7,14 +7,13 @@ import { BackCover, CoverFront, PageView } from '@/components/pages/Pages';
 import { TextureSheet } from '@/components/reader/TextureSheet';
 import { Icon } from '@/components/ui/Icon';
 import { ScaledPage } from '@/components/ui/ScaledPage';
-import { fromAthensInput, toAthensInput } from '@/lib/athens-time';
 import { fixtureTitle, issueLabel, phaseOf, PLACEHOLDER } from '@/lib/format';
 import { paginate, tableOfContents } from '@/lib/paginator';
 import { SECTION_SCHEMA } from '@/lib/schema';
 import type { Issue, PageManifest, Section, SectionType } from '@/lib/types';
 import { cropToRatio, rid, uploadBlob } from '@/lib/upload';
 import { useAdmin } from './AdminShell';
-import { FieldEditor, ImageField, inputCls } from './FieldEditor';
+import { DateTimeInput, FieldEditor, ImageField, inputCls } from './FieldEditor';
 
 const Reader = dynamic(() => import('@/components/reader/Reader'), { ssr: false });
 
@@ -463,10 +462,9 @@ export default function IssueEditor({ initial }: { initial: Issue }) {
 
                 <div>
                   <label className="block text-xs font-semibold text-ink/80 mb-1.5">Ημερομηνία & Ώρα Σέντρας</label>
-                  <input
-                    type="datetime-local"
-                    value={toAthensInput(issue.kickoff_at)}
-                    onChange={(e) => set('kickoff_at', fromAthensInput(e.target.value))}
+                  <DateTimeInput
+                    value={issue.kickoff_at}
+                    onChange={(iso) => set('kickoff_at', iso)}
                     className={inputCls}
                   />
                 </div>
@@ -862,10 +860,9 @@ export default function IssueEditor({ initial }: { initial: Issue }) {
                   <label className="block text-xs font-semibold text-ink/80 mb-1.5">
                     Ώρα εμφάνισης στο κοινό
                   </label>
-                  <input
-                    type="datetime-local"
-                    value={toAthensInput(issue.publish_at)}
-                    onChange={(e) => set('publish_at', fromAthensInput(e.target.value))}
+                  <DateTimeInput
+                    value={issue.publish_at}
+                    onChange={(iso) => set('publish_at', iso)}
                     className={inputCls}
                   />
                 </div>

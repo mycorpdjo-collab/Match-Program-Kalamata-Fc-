@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin-auth';
+import { getNeonDb, hasNeon } from '@/lib/neon/db';
 import { STORAGE_BUCKET } from '@/lib/supabase/env';
 import { serviceClient } from '@/lib/supabase/server';
 
@@ -20,8 +21,19 @@ export async function POST(req: Request) {
   if (!res.ok) return NextResponse.json({ error: `Η αφαίρεση φόντου απέτυχε (${res.status}).` }, { status: 502 });
   const png = new Uint8Array(await res.arrayBuffer());
 
+  const id = `cutout-${issueId}-${Date.now()}.png`;
+  if (hasNeon()) {
+    const sql = await getNeonDb();
+    await sql`
+      insert into public.assets (id, content_type, data)
+      values (${id}, ${'image/png'}, ${Buffer.from(png)})
+      on conflict (id) do update set content_type = excluded.content_type, data = excluded.data
+    `;
+    return NextResponse.json({ url: `/api/assets/${encodeURIComponent(id)}` });
+  }
+
   const db = serviceClient();
-  if (!db) return NextResponse.json({ error: 'Λείπει το SUPABASE_SERVICE_ROLE_KEY.' }, { status: 500 });
+  if (!db) return NextResponse.json({ error: 'Λείπει η ρύθμιση βάσης δεδομένων.' }, { status: 500 });
   const path = `issues/${issueId}/img/cutout-${Date.now()}.png`;
   const { error } = await db.storage.from(STORAGE_BUCKET).upload(path, png, { contentType: 'image/png', upsert: true });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

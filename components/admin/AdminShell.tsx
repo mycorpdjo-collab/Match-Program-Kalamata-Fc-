@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/Icon';
+import { createNeonAdminClient } from '@/lib/neon/admin-client';
 import { browserClient } from '@/lib/supabase/browser';
 import { createMockAdminClient } from '@/lib/supabase/mock-client';
 
@@ -24,35 +25,77 @@ const NAV = [
 ] as const;
 
 export default function AdminShell({ children }: { children: ReactNode }) {
-  const liveDb = browserClient();
-  const mockDb = useMemo(() => (!liveDb ? createMockAdminClient() : null), [liveDb]);
-  const db = liveDb || mockDb;
-  const isMock = !liveDb;
+  const supabaseDb = browserClient();
+  const neonDb = useMemo(() => createNeonAdminClient(), []);
+  const mockDb = useMemo(() => createMockAdminClient(), []);
 
   const path = usePathname();
+  const [backend, setBackend] = useState<'loading' | 'neon' | 'supabase' | 'demo'>('loading');
+  const [passwordRequired, setPasswordRequired] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [state, setState] = useState<'loading' | 'out' | 'denied' | 'ok'>('loading');
 
   useEffect(() => {
-    if (!db) return;
-    if (isMock) {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch('/api/admin/auth', { cache: 'no-store' });
+        const info = await res.json();
+        if (!active) return;
+
+        if (info.mode === 'neon') {
+          setBackend('neon');
+          setPasswordRequired(Boolean(info.passwordRequired));
+          if (info.authenticated) {
+            setSession({ user: { email: info.email || 'admin@fckalamata.gr' } } as any);
+            setState('ok');
+          } else {
+            setState('out');
+          }
+          return;
+        }
+
+        if (info.mode === 'supabase' && supabaseDb) {
+          setBackend('supabase');
+          setPasswordRequired(true);
+          const check = async (s: Session | null) => {
+            setSession(s);
+            if (!s) return setState('out');
+            const { data } = await (supabaseDb.from('admins').select('user_id').eq('user_id', s.user.id) as any).maybeSingle();
+            setState(data ? 'ok' : 'denied');
+          };
+          supabaseDb.auth.getSession().then(({ data }: any) => check(data?.session ?? null));
+          const { data: sub } = supabaseDb.auth.onAuthStateChange((_e: any, s: any) => check(s));
+          return () => sub.subscription.unsubscribe();
+        }
+      } catch {
+        // Fallback to demo if offline
+      }
+      if (!active) return;
+      setBackend('demo');
       setSession({ user: { email: 'admin@fckalamata.gr' } } as any);
       setState('ok');
-      return;
-    }
-    const check = async (s: Session | null) => {
-      setSession(s);
-      if (!s) return setState('out');
-      const { data } = await (db.from('admins').select('user_id').eq('user_id', s.user.id) as any).maybeSingle();
-      setState(data ? 'ok' : 'denied');
-    };
-    db.auth.getSession().then(({ data }: any) => check(data?.session ?? null));
-    const { data: sub } = db.auth.onAuthStateChange((_e: any, s: any) => check(s));
-    return () => sub.subscription.unsubscribe();
-  }, [db, isMock]);
+    })();
+    return () => { active = false; };
+  }, [supabaseDb]);
 
-  if (state === 'loading' || !db) return <Centered title="Φόρτωση…" />;
-  if (state === 'out') return <Login db={db} />;
+  const db = backend === 'neon' ? neonDb : backend === 'supabase' ? supabaseDb : mockDb;
+  const isDemo = backend === 'demo';
+  const isNeon = backend === 'neon';
+
+  if (state === 'loading' || backend === 'loading' || !db) return <Centered title="Φόρτωση…" />;
+  if (state === 'out') {
+    return isNeon ? (
+      <NeonLogin
+        onSuccess={(email) => {
+          setSession({ user: { email } } as any);
+          setState('ok');
+        }}
+      />
+    ) : (
+      <SupabaseLogin db={db} />
+    );
+  }
   if (state === 'denied') {
     return (
       <Centered title="Ο λογαριασμός δεν έχει πρόσβαση">
@@ -61,6 +104,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       </Centered>
     );
   }
+
   return (
     <AdminCtx.Provider value={{ db, session: session! }}>
       <div className="min-h-[100dvh] bg-[#f6f5f2] text-ink">
@@ -74,9 +118,15 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                   <span className="block text-[10px] font-semibold uppercase tracking-widest text-gold">Studio</span>
                 </div>
               </Link>
-              {isMock && (
+              {isDemo && (
                 <span className="hidden sm:inline-flex items-center rounded-full border border-gold/30 bg-gold/15 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-gold">
                   Demo
+                </span>
+              )}
+              {isNeon && (
+                <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  Neon DB
                 </span>
               )}
             </div>
@@ -112,7 +162,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 <span>Προβολή Site</span>
                 <Icon name="external" size={12} />
               </Link>
-              {!isMock && (
+              {passwordRequired && (
                 <button type="button" onClick={() => db.auth.signOut()} className="text-xs text-white/70 hover:text-white transition">Αποσύνδεση</button>
               )}
             </div>
@@ -136,7 +186,54 @@ function Centered({ title, children }: { title: string; children?: ReactNode }) 
   );
 }
 
-function Login({ db }: { db: any }) {
+function NeonLogin({ onSuccess }: { onSuccess(email: string): void }) {
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const res = await fetch('/api/admin/auth', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Λάθος κωδικός πρόσβασης.');
+      onSuccess(data.email || 'admin@fckalamata.gr');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Σφάλμα σύνδεσης');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Centered title="Σύνδεση διαχείρισης">
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <label className="flex flex-col gap-1.5 text-xs font-bold text-ink">Κωδικός πρόσβασης (ADMIN_PASSWORD)
+          <input
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="h-11 rounded-xl border border-black/15 px-3.5 text-sm font-normal focus:border-ink focus:outline-none"
+          />
+        </label>
+        {error && <p role="alert" className="m-0 text-xs font-semibold text-red-600">{error}</p>}
+        <button type="submit" disabled={busy} className="h-11 rounded-xl bg-ink text-sm font-semibold text-white hover:bg-black transition">
+          {busy ? 'Σύνδεση…' : 'Είσοδος'}
+        </button>
+      </form>
+    </Centered>
+  );
+}
+
+function SupabaseLogin({ db }: { db: any }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');

@@ -534,8 +534,8 @@ export function CoverFront({ issue, mask }: { issue: Issue; mask?: boolean }) {
       <div className="kp-gold" style={{ position: 'absolute', inset: 22, border: `1.5px solid ${gold}` }} />
       <div className="kp-gold" style={{ position: 'absolute', inset: 29, border: `1px solid ${gold}` }} />
       <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '54px 46px 54px', textAlign: 'center', background: 'transparent' }}>
-        <div className="kp-gold" style={{ display: 'flex', justifyContent: 'space-between', width: '100%', fontSize: 12, letterSpacing: '.06em', color: gold, background: 'transparent' }}>
-          <span>{issueLabel(issue)}</span><span>{shortDate(issue.kickoff_at)}</span>
+        <div className="kp-gold" style={{ display: 'flex', justifyContent: 'flex-end', width: '100%', fontSize: 12, letterSpacing: '.06em', color: gold, background: 'transparent' }}>
+          <span>{shortDate(issue.kickoff_at)}</span>
         </div>
         {!photo && (
           <img
@@ -574,7 +574,6 @@ export function CoverFront({ issue, mask }: { issue: Issue; mask?: boolean }) {
 
         <div style={{ marginTop: photo ? 20 : 'auto', fontSize: 13, color: sub, background: 'transparent', position: 'relative', zIndex: 3 }}>{issue.matchday}η αγωνιστική · {issue.competition}</div>
       </div>
-      <div className="kp-gold" style={{ position: 'absolute', right: 44, bottom: 44, fontSize: 11, padding: '4px 8px', border: `1px solid ${gold}`, color: gold, background: 'transparent', zIndex: 3 }}>Δωρεάν</div>
     </div>
   );
 }

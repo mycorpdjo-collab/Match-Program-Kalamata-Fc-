@@ -37,14 +37,26 @@ const time = new Intl.DateTimeFormat('el-GR', { hour: '2-digit', minute: '2-digi
 
 /** "Κυρ. 22/11, 19:30" */
 export function shortDateTime(iso: string) {
-  const d = new Date(iso);
-  const wd = shortDay.format(d).replace('.', '');
-  return `${wd}. ${dayMonth.format(d)}, ${time.format(d)}`;
+  if (!iso) return '—';
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '—';
+    const wd = shortDay.format(d).replace('.', '');
+    return `${wd}. ${dayMonth.format(d)}, ${time.format(d)}`;
+  } catch {
+    return '—';
+  }
 }
 /** "Κυρ. 22/11" */
 export function shortDate(iso: string) {
-  const d = new Date(iso);
-  return `${shortDay.format(d).replace('.', '')}. ${dayMonth.format(d)}`;
+  if (!iso) return '—';
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '—';
+    return `${shortDay.format(d).replace('.', '')}. ${dayMonth.format(d)}`;
+  } catch {
+    return '—';
+  }
 }
 
 export function fixtureTitle(issue: Pick<Issue, 'opponent' | 'is_home'>) {

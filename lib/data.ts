@@ -1,10 +1,13 @@
 import 'server-only';
 import demo from '@/data/demo-issue.json';
 import { phaseOf } from './format';
+import { getNeonDb, hasNeon, normalizeIssue } from './neon/db';
 import { serviceClient } from './supabase/server';
 import type { Issue } from './types';
 
-export const IS_DEMO = !serviceClient();
+export const IS_DEMO = !hasNeon() && !serviceClient();
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Demo mode: the seed issue is live from "an hour ago" until its real expiry,
@@ -24,6 +27,16 @@ function demoIssue(preview?: string): Issue {
 
 /** The issue that owns "/": the earliest published issue that has not expired yet. */
 export async function getCurrentIssue(preview?: string): Promise<Issue | null> {
+  if (hasNeon()) {
+    const sql = await getNeonDb();
+    const rows = await sql`
+      select * from public.issues
+      where status = 'published' and expires_at > now()
+      order by publish_at asc
+      limit 1
+    `;
+    return rows[0] ? normalizeIssue(rows[0]) : null;
+  }
   const db = serviceClient();
   if (!db) return demoIssue(preview);
   const { data, error } = await db
@@ -39,6 +52,16 @@ export async function getCurrentIssue(preview?: string): Promise<Issue | null> {
 
 /** The next issue after the current one has expired (for the "closed" state). */
 export async function getNextScheduled(afterIso: string): Promise<Issue | null> {
+  if (hasNeon()) {
+    const sql = await getNeonDb();
+    const rows = await sql`
+      select * from public.issues
+      where status = 'published' and publish_at > ${afterIso}::timestamptz
+      order by publish_at asc
+      limit 1
+    `;
+    return rows[0] ? normalizeIssue(rows[0]) : null;
+  }
   const db = serviceClient();
   if (!db) return null;
   const { data } = await db
@@ -52,6 +75,17 @@ export async function getNextScheduled(afterIso: string): Promise<Issue | null> 
 }
 
 export async function getIssueByNumber(n: number): Promise<Issue | null> {
+  if (!Number.isFinite(n)) return null;
+  if (hasNeon()) {
+    const sql = await getNeonDb();
+    const rows = await sql`
+      select * from public.issues
+      where number = ${n} and status = 'published'
+      order by created_at desc
+      limit 1
+    `;
+    return rows[0] ? normalizeIssue(rows[0]) : null;
+  }
   const db = serviceClient();
   if (!db) {
     const d = demoIssue();
@@ -62,6 +96,17 @@ export async function getIssueByNumber(n: number): Promise<Issue | null> {
 }
 
 export async function getIssueById(id: string): Promise<Issue | null> {
+  if (!id) return null;
+  if (hasNeon()) {
+    if (!UUID_RE.test(id)) return null;
+    const sql = await getNeonDb();
+    const rows = await sql`
+      select * from public.issues
+      where id = ${id}::uuid
+      limit 1
+    `;
+    return rows[0] ? normalizeIssue(rows[0]) : null;
+  }
   const db = serviceClient();
   if (!db) {
     const d = demoIssue();
@@ -73,6 +118,15 @@ export async function getIssueById(id: string): Promise<Issue | null> {
 
 /** Published issues for /archive (expired ones plus the live one), hidden ones excluded. */
 export async function listArchive(): Promise<Issue[]> {
+  if (hasNeon()) {
+    const sql = await getNeonDb();
+    const rows = await sql`
+      select * from public.issues
+      where status = 'published' and archive_access <> 'hidden' and publish_at <= now()
+      order by publish_at desc
+    `;
+    return rows.map((r) => normalizeIssue(r)).filter((i) => phaseOf(i) !== 'draft');
+  }
   const db = serviceClient();
   if (!db) return [demoIssue()];
   const { data } = await db

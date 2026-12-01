@@ -1,6 +1,7 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
+import { fromAthensInput, toAthensInput } from '@/lib/athens-time';
 import { PLACEHOLDER } from '@/lib/format';
 import type { AnyField, Field, ListField } from '@/lib/schema';
 import { cropToRatio, rid, uploadBlob } from '@/lib/upload';
@@ -16,6 +17,46 @@ const widthClass: Record<NonNullable<Field['width']>, string> = {
 };
 
 export const inputCls = 'h-10 w-full min-w-0 rounded-xl border border-black/15 bg-white px-3.5 text-sm text-ink placeholder:text-ink/40 focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10 transition';
+
+export function DateTimeInput({
+  value,
+  onChange,
+  className = inputCls,
+}: {
+  value: string;
+  onChange(iso: string): void;
+  className?: string;
+}) {
+  const [draft, setDraft] = useState(() => toAthensInput(value));
+  const focusedRef = useRef(false);
+
+  useEffect(() => {
+    if (!focusedRef.current) {
+      setDraft(toAthensInput(value));
+    }
+  }, [value]);
+
+  return (
+    <input
+      type="datetime-local"
+      value={draft}
+      onFocus={() => {
+        focusedRef.current = true;
+      }}
+      onBlur={() => {
+        focusedRef.current = false;
+        setDraft(toAthensInput(value));
+      }}
+      onChange={(e) => {
+        const raw = e.target.value;
+        setDraft(raw);
+        const iso = fromAthensInput(raw);
+        if (iso) onChange(iso);
+      }}
+      className={className}
+    />
+  );
+}
 
 export function ImageField({ value, onChange, ratio, label, issueId, keepAlpha, compact, optional }: { value: string; onChange(v: string): void; ratio?: number; label: string; issueId: string; keepAlpha?: boolean; compact?: boolean; optional?: boolean }) {
   const { db } = useAdmin();
