@@ -5,7 +5,7 @@ import { Icon } from '@/components/ui/Icon';
 import { ScaledPage } from '@/components/ui/ScaledPage';
 import { durationText, fixtureTitle, shortDateTime } from '@/lib/format';
 import type { PageDef } from '@/lib/paginator';
-import { collectLinks, renderTextures, type LinkRegion, type TextureSet } from '@/lib/textures';
+import { collectLinks, renderTextures, waitForImages, type LinkRegion, type TextureSet } from '@/lib/textures';
 import type { Issue } from '@/lib/types';
 import { TextureSheet } from './TextureSheet';
 
@@ -146,6 +146,7 @@ export default function Reader({
       let set = given;
       const manifest = issue.page_manifest;
       if (!set && manifest && manifest.pages?.length > 0) {
+        await waitForImages(sheet);
         const { getFontEmbedCSS, toJpeg, toPng } = await import('html-to-image');
         const coverEl = sheet.querySelector<HTMLElement>('[data-tex="cover"]');
         const coverMaskEl = sheet.querySelector<HTMLElement>('[data-tex="cover-mask"]');

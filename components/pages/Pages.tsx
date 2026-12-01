@@ -482,8 +482,8 @@ function CoverCrestSlot({ src, alt, label, size, fg, gold }: { src?: string; alt
         <img
           src={src}
           alt={alt}
-          crossOrigin="anonymous"
-          style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', filter: 'drop-shadow(0 8px 18px rgba(0,0,0,0.35))' }}
+          crossOrigin={src.startsWith('http') ? 'anonymous' : undefined}
+          style={{ width: size, height: size, objectFit: 'contain', display: 'block' }}
         />
       </div>
     );

@@ -17,9 +17,21 @@ export interface TextureSet {
   back: string;
 }
 
-async function waitForImages(root: HTMLElement) {
+export async function waitForImages(root: HTMLElement) {
   const imgs = Array.from(root.querySelectorAll('img'));
-  await Promise.all(imgs.map((img) => (img.complete ? Promise.resolve() : new Promise<void>((res) => { img.onload = img.onerror = () => res(); }))));
+  await Promise.all(
+    imgs.map(async (img) => {
+      if (!img.complete) {
+        await new Promise<void>((res) => {
+          img.onload = () => res();
+          img.onerror = () => res();
+        });
+      }
+      if (typeof img.decode === 'function') {
+        await img.decode().catch(() => undefined);
+      }
+    }),
+  );
   if (document.fonts?.ready) await document.fonts.ready;
 }
 
