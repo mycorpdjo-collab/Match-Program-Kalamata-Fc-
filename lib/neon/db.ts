@@ -13,7 +13,7 @@ let schemaReady: Promise<void> | null = null;
 export function rawSql(): NeonQueryFunction<false, false> {
   const url = process.env.DATABASE_URL?.trim();
   if (!url) throw new Error('DATABASE_URL is not configured');
-  if (!sqlClient) sqlClient = neon(url);
+  if (!sqlClient) sqlClient = neon(url, { fetchOptions: { cache: 'no-store' } });
   return sqlClient;
 }
 

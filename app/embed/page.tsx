@@ -4,6 +4,7 @@ import { prepare } from '@/lib/view';
 import EmbedReader from '@/components/public/EmbedReader';
 
 export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
 
 export async function generateMetadata({ searchParams }: { searchParams: { number?: string; preview?: string } }) {
   let issue = null;

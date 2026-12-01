@@ -4,6 +4,7 @@ import { listArchive } from '@/lib/data';
 import { paginate } from '@/lib/paginator';
 
 export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
 export const metadata = { title: 'Αρχείο · Match Programme · Καλαμάτα' };
 
 export default async function Archive() {

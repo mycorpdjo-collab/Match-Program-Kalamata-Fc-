@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin-auth';
 import { getNeonDb, hasNeon, normalizeIssue } from '@/lib/neon/db';
@@ -51,5 +52,10 @@ export async function POST(req: Request) {
     )
     returning *
   `;
-  return NextResponse.json({ data: normalizeIssue(rows[0]) });
+  const created = normalizeIssue(rows[0]);
+  revalidatePath('/');
+  revalidatePath('/embed');
+  revalidatePath('/archive');
+  revalidatePath(`/issue/${created.number}`);
+  return NextResponse.json({ data: created });
 }

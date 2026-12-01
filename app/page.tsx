@@ -6,6 +6,7 @@ import { fixtureTitle, phaseOf } from '@/lib/format';
 import { isUnlocked, prepare } from '@/lib/view';
 
 export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
 
 export async function generateMetadata() {
   const issue = await getCurrentIssue().catch(() => null);

@@ -1,4 +1,5 @@
 import 'server-only';
+import { unstable_noStore as noStore } from 'next/cache';
 import demo from '@/data/demo-issue.json';
 import { phaseOf } from './format';
 import { getNeonDb, hasNeon, normalizeIssue } from './neon/db';
@@ -27,6 +28,7 @@ function demoIssue(preview?: string): Issue {
 
 /** The issue that owns "/": the earliest published issue that has not expired yet. */
 export async function getCurrentIssue(preview?: string): Promise<Issue | null> {
+  noStore();
   if (hasNeon()) {
     const sql = await getNeonDb();
     const rows = await sql`
@@ -52,6 +54,7 @@ export async function getCurrentIssue(preview?: string): Promise<Issue | null> {
 
 /** The next issue after the current one has expired (for the "closed" state). */
 export async function getNextScheduled(afterIso: string): Promise<Issue | null> {
+  noStore();
   if (hasNeon()) {
     const sql = await getNeonDb();
     const rows = await sql`
@@ -75,6 +78,7 @@ export async function getNextScheduled(afterIso: string): Promise<Issue | null> 
 }
 
 export async function getIssueByNumber(n: number): Promise<Issue | null> {
+  noStore();
   if (!Number.isFinite(n)) return null;
   if (hasNeon()) {
     const sql = await getNeonDb();
@@ -96,6 +100,7 @@ export async function getIssueByNumber(n: number): Promise<Issue | null> {
 }
 
 export async function getIssueById(id: string): Promise<Issue | null> {
+  noStore();
   if (!id) return null;
   if (hasNeon()) {
     if (!UUID_RE.test(id)) return null;
@@ -118,6 +123,7 @@ export async function getIssueById(id: string): Promise<Issue | null> {
 
 /** Published issues for /archive (expired ones plus the live one), hidden ones excluded. */
 export async function listArchive(): Promise<Issue[]> {
+  noStore();
   if (hasNeon()) {
     const sql = await getNeonDb();
     const rows = await sql`

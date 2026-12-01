@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin-auth';
 import { getNeonDb, hasNeon, normalizeIssue } from '@/lib/neon/db';
@@ -13,7 +14,12 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
 
   const sql = await getNeonDb();
   const rows = await sql`select * from public.issues where id = ${params.id}::uuid limit 1`;
-  return NextResponse.json({ data: rows[0] ? normalizeIssue(rows[0]) : null });
+  const updated = rows[0] ? normalizeIssue(rows[0]) : null;
+  revalidatePath('/');
+  revalidatePath('/embed');
+  revalidatePath('/archive');
+  if (updated) revalidatePath(`/issue/${updated.number}`);
+  return NextResponse.json({ data: updated });
 }
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
@@ -55,7 +61,12 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     where id = ${params.id}::uuid
     returning *
   `;
-  return NextResponse.json({ data: rows[0] ? normalizeIssue(rows[0]) : null });
+  const updated = rows[0] ? normalizeIssue(rows[0]) : null;
+  revalidatePath('/');
+  revalidatePath('/embed');
+  revalidatePath('/archive');
+  if (updated) revalidatePath(`/issue/${updated.number}`);
+  return NextResponse.json({ data: updated });
 }
 
 export async function DELETE(req: Request, { params }: { params: { id: string } }) {
@@ -65,5 +76,8 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
 
   const sql = await getNeonDb();
   await sql`delete from public.issues where id = ${params.id}::uuid`;
+  revalidatePath('/');
+  revalidatePath('/embed');
+  revalidatePath('/archive');
   return NextResponse.json({ ok: true });
 }
