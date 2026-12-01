@@ -38,7 +38,6 @@ export interface ReaderProps {
   /** Optional fullscreen handler when rendered inside /embed. */
   onToggleFullscreen?: () => void;
   isFullscreen?: boolean;
-  externalUrl?: string;
 }
 
 function hasWebGL() {
@@ -93,7 +92,6 @@ export default function Reader({
   embedded = false,
   onToggleFullscreen,
   isFullscreen = false,
-  externalUrl,
 }: ReaderProps) {
   void intro;
   const m = issue.page_manifest;
@@ -348,14 +346,14 @@ export default function Reader({
 
   /* Unified minimal top header bar shared cleanly across 3D and embedded modes */
   const renderTopHeader = (isScrollMode: boolean) => (
-    <header className="relative z-30 flex items-center justify-between gap-3 border-b border-black/[0.07] bg-white/80 px-3.5 py-2.5 backdrop-blur-xl sm:px-6">
-      <div className="flex items-center gap-2.5 min-w-0">
-        <img src="/brand/symbol-ink.png" alt="FC Kalamata" className="h-6 w-auto flex-none sm:h-7" />
+    <header className="relative z-30 flex items-center justify-between gap-3 border-b border-black/[0.08] bg-white/90 px-4 py-2.5 backdrop-blur-xl sm:px-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+      <div className="flex items-center gap-3 min-w-0">
+        <img src="/brand/symbol-ink.png" alt="FC Kalamata" className="h-7 w-auto flex-none" />
         <div className="min-w-0 leading-tight">
-          <span className="block font-brand text-xs font-extrabold tracking-tight text-ink truncate sm:text-sm">
+          <span className="block font-brand text-[13px] font-extrabold tracking-tight text-ink truncate sm:text-sm">
             {fixtureTitle(issue)}
           </span>
-          <span className="block text-[11px] text-ink-60 truncate">
+          <span className="block text-[11px] font-medium text-ink-60 truncate">
             {issue.matchday}η αγωνιστική {!embedded && <span className="hidden md:inline">· {availability}</span>}
           </span>
         </div>
@@ -363,26 +361,28 @@ export default function Reader({
 
       <div className="flex items-center gap-2 flex-none">
         {/* Sleek Segmented Control: 3D vs Reading Scroll */}
-        <div role="group" aria-label="Τρόπος προβολής" className="inline-flex rounded-full bg-black/[0.06] p-0.5">
+        <div role="group" aria-label="Τρόπος προβολής" className="inline-flex h-9 items-center rounded-full border border-black/[0.06] bg-[#f1f0ed] p-0.5">
           <button
             type="button"
             onClick={() => setViewMode('3d')}
-            className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${
+            className={`flex h-full items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition ${
               !isScrollMode ? 'bg-white text-ink shadow-sm' : 'text-ink-60 hover:text-ink'
             }`}
+            title="Προβολή 3D Βιβλίου"
           >
             <Icon name="book" size={14} />
-            <span className="hidden xs:inline">3D</span>
+            <span className="hidden sm:inline">3D</span>
           </button>
           <button
             type="button"
             onClick={() => setViewMode('scroll')}
-            className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${
+            className={`flex h-full items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition ${
               isScrollMode ? 'bg-white text-ink shadow-sm' : 'text-ink-60 hover:text-ink'
             }`}
+            title="Προβολή συνεχούς κύλισης"
           >
             <Icon name="scroll" size={14} />
-            <span className="hidden xs:inline">Κύλιση</span>
+            <span className="hidden sm:inline">Κύλιση</span>
           </button>
         </div>
 
@@ -390,7 +390,7 @@ export default function Reader({
           type="button"
           onClick={downloadPdf}
           disabled={exportingPdf}
-          className="flex h-8 items-center gap-1.5 rounded-full bg-ink px-3 text-xs font-semibold text-white shadow-sm hover:bg-black active:scale-95 transition disabled:opacity-50"
+          className="flex h-9 items-center gap-1.5 rounded-full bg-ink px-3.5 text-xs font-semibold text-white shadow-sm hover:bg-black active:scale-95 transition disabled:opacity-50"
           title="Λήψη PDF"
         >
           <Icon name="download" size={14} />
@@ -401,25 +401,12 @@ export default function Reader({
           <button
             type="button"
             onClick={onToggleFullscreen}
-            className="grid h-8 w-8 place-items-center rounded-full border border-black/15 bg-white text-ink hover:bg-neutral-50 transition"
+            className="grid h-9 w-9 place-items-center rounded-full border border-black/15 bg-white text-ink hover:bg-neutral-50 active:scale-95 transition"
             title={isFullscreen ? 'Έξοδος από πλήρη οθόνη' : 'Πλήρης οθόνη'}
             aria-label={isFullscreen ? 'Έξοδος από πλήρη οθόνη' : 'Πλήρης οθόνη'}
           >
             <Icon name={isFullscreen ? 'exitFullscreen' : 'fullscreen'} size={15} />
           </button>
-        )}
-
-        {externalUrl && (
-          <a
-            href={externalUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="grid h-8 w-8 place-items-center rounded-full border border-black/15 bg-white text-ink hover:bg-neutral-50 transition"
-            title="Άνοιγμα σε νέα καρτέλα"
-            aria-label="Άνοιγμα σε νέα καρτέλα"
-          >
-            <Icon name="external" size={14} />
-          </a>
         )}
       </div>
     </header>

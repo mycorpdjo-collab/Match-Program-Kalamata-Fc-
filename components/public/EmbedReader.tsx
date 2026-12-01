@@ -96,7 +96,6 @@ export default function EmbedReader({ issue, pages, toc, phase }: Props) {
           embedded
           isFullscreen={isFullscreen}
           onToggleFullscreen={toggleFullscreen}
-          externalUrl={`/issue/${issue.number}`}
         />
       )}
     </div>
